@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interior Desecration</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1 { color: #2c3e50; }
+        .controls {
+            margin-bottom: 20px;
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 15px;
+            margin: 0 5px;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #3498db;
+            color: white;
+            font-weight: bold;
+        }
+        button:hover { background-color: #2980b9; }
+        .active-role { background-color: #2ecc71; }
+        .active-role:hover { background-color: #27ae60; }
+        
+        .container {
+            display: flex;
+            gap: 20px;
+            width: 100%;
+            max-width: 1000px;
+        }
+        .panel {
+            flex: 1;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .catalog-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+        }
+        .item-card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            background: #fafafa;
+        }
+        .emoji { font-size: 3rem; margin-bottom: 10px; }
+        .room-display {
+            min-height: 200px;
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            padding: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .room-item {
+            font-size: 2rem;
+            animation: popIn 0.3s ease-out;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); }
+            100% { transform: scale(1); }
+        }
+        .budget-warning { color: #e74c3c; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+    <h1>🛋️ Interior Desecration</h1>
+    
+    <div class="controls">
+        <strong>Select Your Screen:</strong>
+        <button id="btn-designer" class="active-role" onclick="setRole('designer')">Sarah's View (Designer)</button>
+        <button id="btn-buyer" onclick="setRole('buyer')">Your View (Buyer)</button>
+    </div>
+
+    <div class="container">
+        <!-- left panel: Catalog -->
+        <div class="panel">
+            <h2 id="catalog-title">Designer Catalog</h2>
+            <p id="catalog-desc">You can see the cursed items, but NOT the prices. Pitch them to the Buyer!</p>
+            <div id="catalog" class="catalog-grid"></div>
+        </div>
+
+        <!-- right panel: The Room & Budget -->
+        <div class="panel">
+            <h2>The Shared Room</h2>
+            <p>Budget: <span id="budget-display">???</span></p>
+            <div id="room" class="room-display">
+                <!-- Items appear here -->
+            </div>
+            <button onclick="clearRoom()" style="margin-top: 15px; background-color: #e74c3c;">Evict All Furniture</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State (Later, this moves to your Firebase/Backend)
+        let state = {
+            budget: 1500,
+            room: [],
+            role: 'designer' // 'designer' or 'buyer'
+        };
+
+        const items = [
+            { id: 1, name: "Baked Bean Couch", emoji: "🛋️", price: 800, buyerDesc: "Item Alpha" },
+            { id: 2, name: "Glowing Gnome Lamp", emoji: "🧙‍♂️", price: 150, buyerDesc: "Item Beta" },
+            { id: 3, name: "Spaghetti Rug", emoji: "🍝", price: 400, buyerDesc: "Item Gamma" },
+            { id: 4, name: "Sentient Fridge", emoji: "🧊", price: 1200, buyerDesc: "Item Delta" },
+            { id: 5, name: "Cardboard TV", emoji: "📺", price: 10, buyerDesc: "Item Epsilon" }
+        ];
+
+        function setRole(role) {
+            state.role = role;
+            document.getElementById('btn-designer').classList.toggle('active-role', role === 'designer');
+            document.getElementById('btn-buyer').classList.toggle('active-role', role === 'buyer');
+            
+            const title = document.getElementById('catalog-title');
+            const desc = document.getElementById('catalog-desc');
+            const budgetDisplay = document.getElementById('budget-display');
+
+            if (role === 'designer') {
+                title.innerText = "Designer Catalog";
+                desc.innerText = "You can see the cursed items, but NOT the prices. Pitch them to the Buyer!";
+                budgetDisplay.innerText = "??? (Ask the Buyer)";
+                budgetDisplay.className = "";
+            } else {
+                title.innerText = "Buyer Ledger";
+                desc.innerText = "You can see the prices, but NOT the items. Approve or reject the Designer's requests!";
+                updateBudgetDisplay();
+            }
+            renderCatalog();
+        }
+
+        function updateBudgetDisplay() {
+            const budgetDisplay = document.getElementById('budget-display');
+            if (state.role === 'buyer') {
+                budgetDisplay.innerText = `$${state.budget}`;
+                budgetDisplay.className = state.budget < 0 ? 'budget-warning' : '';
+            }
+        }
+
+        function buyItem(itemId) {
+            const item = items.find(i => i.id === itemId);
+            state.budget -= item.price;
+            state.room.push(item);
+            updateBudgetDisplay();
+            renderRoom();
+        }
+
+        function clearRoom() {
+            state.room = [];
+            state.budget = 1500;
+            updateBudgetDisplay();
+            renderRoom();
+        }
+
+        function renderCatalog() {
+            const catalogDiv = document.getElementById('catalog');
+            catalogDiv.innerHTML = '';
+
+            items.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'item-card';
+
+                if (state.role === 'designer') {
+                    card.innerHTML = `
+                        <div class="emoji">${item.emoji}</div>
+                        <h3>${item.name}</h3>
+                        <p>Price: ???</p>
+                        <button onclick="buyItem(${item.id})">Pitch & Buy</button>
+                    `;
+                } else {
+                    card.innerHTML = `
+                        <div class="emoji">❓</div>
+                        <h3>${item.buyerDesc}</h3>
+                        <p>Cost: $${item.price}</p>
+                        <button onclick="buyItem(${item.id})">Approve Purchase</button>
+                    `;
+                }
+                catalogDiv.appendChild(card);
+            });
+        }
+
+        function renderRoom() {
+            const roomDiv = document.getElementById('room');
+            roomDiv.innerHTML = '';
+            state.room.forEach(item => {
+                const span = document.createElement('span');
+                span.className = 'room-item';
+                // Even the buyer gets to see the horror once it's bought
+                span.innerText = item.emoji; 
+                span.title = item.name;
+                roomDiv.appendChild(span);
+            });
+        }
+
+        // Initialize
+        setRole('designer');
+    </script>
+</body>
+</html>
